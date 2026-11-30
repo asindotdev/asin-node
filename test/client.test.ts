@@ -179,6 +179,32 @@ describe("requests", () => {
     });
   });
 
+  it("sends an explicit null in a JSON body, never in the query string", async () => {
+    const { fetch, calls } = mockFetch();
+    const client = new AsinClient({ apiKey: "k", fetch });
+    await client.updateProduct({
+      id: "p1",
+      target_price: null,
+      paused: undefined,
+    });
+    assert.equal(calls[0]!.init.method, "PATCH");
+    assert.equal(calls[0]!.url.pathname, "/api/v1/products/p1");
+    assert.equal(calls[0]!.init.body, '{"target_price":null}');
+    await client.clearTargetPrice("p2");
+    assert.equal(calls[1]!.url.pathname, "/api/v1/products/p2");
+    assert.equal(calls[1]!.init.body, '{"target_price":null}');
+    await client.listProducts({
+      filter: null as unknown as undefined,
+      page: 2,
+    });
+    assert.equal(calls[2]!.url.search, "?page=2");
+    await client.request("POST", "/products/{id}/check", {
+      id: "p1",
+      wait: null,
+    });
+    assert.equal(calls[3]!.url.search, "");
+  });
+
   it("sends PATCH bodies and DELETE without a body", async () => {
     const { fetch, calls } = mockFetch();
     const client = new AsinClient({ apiKey: "k", fetch });
@@ -220,6 +246,7 @@ describe("requests", () => {
     const error = await client.getAccount().catch((e: unknown) => e);
     assert.ok(error instanceof AsinApiError);
     assert.equal(error.errorMessage, "No credits left");
+    assert.equal(error.errorCode, "insufficient_credits");
   });
 
   it("calls every documented endpoint on its path", async () => {
@@ -339,7 +366,7 @@ describe("responses", () => {
 
 describe("retries", () => {
   it("retries retryable statuses, then succeeds", async () => {
-    const statuses = [503, 429, 200];
+    const statuses = [503, 502, 200];
     const { fetch, calls } = mockFetch(() =>
       jsonResponse({ ok: true }, statuses.shift()!),
     );
@@ -372,6 +399,20 @@ describe("retries", () => {
     assert.equal(calls.length, 1);
   });
 
+  it("never retries 429: the rate limits reset hourly or daily", async () => {
+    const { fetch, calls } = mockFetch(() =>
+      jsonResponse(
+        { error: { code: "rate_limited", message: "Too many requests" } },
+        429,
+      ),
+    );
+    const client = new AsinClient({ apiKey: "k", fetch, retryDelay: 1 });
+    const error = await client.getAccount().catch((e: unknown) => e);
+    assert.ok(error instanceof AsinApiError);
+    assert.equal(error.errorCode, "rate_limited");
+    assert.equal(calls.length, 1);
+  });
+
   it("retries network errors and honours Retry-After", async () => {
     let n = 0;
     const client = new AsinClient({
@@ -382,7 +423,7 @@ describe("retries", () => {
         if (n === 1) throw new TypeError("socket hang up");
         if (n === 2)
           return new Response("{}", {
-            status: 429,
+            status: 503,
             headers: { "retry-after": "0", "content-type": "application/json" },
           });
         return jsonResponse({ ok: true });

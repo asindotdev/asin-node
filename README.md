@@ -37,9 +37,9 @@ Every method takes a parameter object that mirrors the [API reference](https://w
 
 ## HTTP methods
 
-Each method uses the HTTP verb of its endpoint. `GET` and `DELETE` send parameters in the query string; `POST` and `PATCH` send them as a JSON body, except `wait` on `/products/{id}/check`, which stays in the query string. Null values are never sent, so `target_price` cannot be removed through the SDK yet.
+Each method uses the HTTP verb of its endpoint. `GET` and `DELETE` send parameters in the query string; `POST` and `PATCH` send them as a JSON body, except `wait` on `/products/{id}/check`, which stays in the query string. A `null` in a JSON body is sent: `updateProduct({ id, target_price: null })`, or `clearTargetPrice(id)`, removes the target price.
 
-`null`, `undefined` and empty arrays are omitted, `false` and `0` are sent, and arrays repeat the parameter name (`a=1&a=2`).
+`undefined` is omitted, `null` and empty arrays are left out of the query string, `false` and `0` are sent, and arrays repeat the parameter name (`a=1&a=2`).
 
 ## Any endpoint
 
@@ -71,19 +71,19 @@ try {
 }
 ```
 
-| Error                       | When                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| `AsinConfigurationError`    | Missing API key, invalid options or unsupported method.                       |
-| `AsinSerializationError`    | A required parameter is missing or a value can't be sent.                     |
-| `AsinTransportError`        | Network failure or client-side timeout.                                       |
-| `AsinApiError`              | The API answered with a non-2xx status (`status`, `message`, `responseBody`). |
-| `AsinResponseDecodingError` | A success response could not be decoded.                                      |
+| Error                       | When                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------ |
+| `AsinConfigurationError`    | Missing API key, invalid options or unsupported method.                                    |
+| `AsinSerializationError`    | A required parameter is missing or a value can't be sent.                                  |
+| `AsinTransportError`        | Network failure or client-side timeout.                                                    |
+| `AsinApiError`              | The API answered with a non-2xx status (`status`, `errorCode`, `message`, `responseBody`). |
+| `AsinResponseDecodingError` | A success response could not be decoded.                                                   |
 
 All of them extend `AsinError`. Common statuses: `400` invalid parameters, `401` invalid API key, `402` no credits left, `429` rate limit exceeded.
 
 ## Retries
 
-Requests are retried up to 3 times after a network error, a `408`, `429`, `500`, `502`, `503` or `504`. Other statuses, such as `400`, `401`, `402` or `404`, and client-side timeouts are not retried. The delay starts at 1 second and grows 1.5× per retry (capped at 30 seconds); a `Retry-After` header wins.
+Requests are retried up to 3 times after a network error, a `408`, `500`, `502`, `503` or `504`. Other statuses, such as `400`, `401`, `402`, `404` or `429`, and client-side timeouts are not retried: the API's rate limits last until the hour (or the day) is over, and on the free plan every retry would count as a request. The delay starts at 1 second and grows 1.5× per retry (capped at 30 seconds); a `Retry-After` header wins.
 
 ```ts
 const client = new AsinClient({ maxRetries: 5, retryDelay: 500 });
@@ -110,13 +110,13 @@ for (const result of results) {
 }
 ```
 
-| Constant                 | Default  | Description                                         |
-| ------------------------ | -------- | --------------------------------------------------- |
-| `DEFAULT_CONCURRENCY`    | `10`     | Tasks run at the same time by batch                 |
-| `DEFAULT_TIMEOUT_MS`     | `120000` | Request timeout (milliseconds)                      |
-| `MAX_RETRIES`            | `3`      | Retry attempts after a network error, a 408/429/5xx |
-| `RETRY_BACKOFF_FACTOR`   | `1.5`    | Exponential backoff multiplier                      |
-| `DEFAULT_RETRY_DELAY_MS` | `1000`   | Delay before the first retry (milliseconds)         |
+| Constant                 | Default  | Description                                     |
+| ------------------------ | -------- | ----------------------------------------------- |
+| `DEFAULT_CONCURRENCY`    | `10`     | Tasks run at the same time by batch             |
+| `DEFAULT_TIMEOUT_MS`     | `120000` | Request timeout (milliseconds)                  |
+| `MAX_RETRIES`            | `3`      | Retry attempts after a network error, a 408/5xx |
+| `RETRY_BACKOFF_FACTOR`   | `1.5`    | Exponential backoff multiplier                  |
+| `DEFAULT_RETRY_DELAY_MS` | `1000`   | Delay before the first retry (milliseconds)     |
 
 ## Timeouts and cancellation
 
@@ -154,14 +154,14 @@ const client = new AsinClient({ fetch: loggingFetch });
 | `checkProduct()`   | POST `/products/{id}/check` | Asks for a check right away (1 credit), at most once per 5 minutes; earlier calls return the product unchanged. A paused product has to be…  |
 | `deleteProduct()`  | DELETE `/products/{id}`     | Removes the product and its price history.                                                                                                   |
 | `fetchOffers()`    | POST `/offers`              | Reads the offers on Amazon for 1 credit, refunded if it doesn't answer. A read made in the last 3 hours, by anyone, is returned instead, fo… |
-| `getAccount()`     | GET `/account`              | Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month.                   |
+| `getAccount()`     | GET `/account`              | Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month, the credits each… |
 | `getAsinHistory()` | GET `/history`              | Every price Asin read for an ASIN on a marketplace over the period, whoever tracks it, oldest first, with the lowest, highest and average o… |
 | `getOffers()`      | GET `/offers`               | Who sells the product and at what price, as last read, cheapest first, with Amazon's own price and the cheapest new and used offers (used i… |
 | `getProduct()`     | GET `/products/{id}`        | The product's latest state and every price read of the period, oldest first. The history covers every read of this ASIN on this marketplace… |
 | `listProducts()`   | GET `/products`             | Your watchlist, newest first, with each product's latest state and its recent prices (trend). Filter with asin (and marketplace) to know if… |
 | `searchAmazon()`   | GET `/search`               | Amazon search results (up to 60, sponsored included), to find the ASIN of a product. Free, limited to 30 searches per hour.                  |
 | `trackProduct()`   | POST `/products`            | Adds an ASIN, an Amazon link or a short link (amzn.to, a.co…) to your watchlist. The first check runs in the background within seconds (che… |
-| `updateProduct()`  | PATCH `/products/{id}`      | Target price, drop alerts, check interval, or pause. Send only what changes.                                                                 |
+| `updateProduct()`  | PATCH `/products/{id}`      | Target price, drop alerts, check interval, or pause. Send only what changes. On the free plan, alerts (price drop, back in stock, target pr… |
 
 ## All Asin SDKs
 
@@ -176,6 +176,10 @@ const client = new AsinClient({ fetch: loggingFetch });
 | Java       | [`asin-java`](https://github.com/asindotdev/asin-java)            | build from source, see its README      |
 | CLI        | [`@asindev/cli`](https://www.npmjs.com/package/@asindev/cli)      | `npm install -g @asindev/cli`          |
 | MCP server | [`@asindev/mcp`](https://www.npmjs.com/package/@asindev/mcp)      | `npx -y @asindev/mcp`                  |
+
+## Trademarks
+
+Amazon® is a trademark of Amazon.com, Inc. or its affiliates. Asin is not affiliated with, endorsed or sponsored by Amazon.
 
 ## License
 

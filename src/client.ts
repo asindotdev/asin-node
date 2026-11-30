@@ -24,7 +24,7 @@ import { VERSION } from "./version.js";
 
 export const DEFAULT_BASE_URL = "https://www.asin.dev/api/v1";
 export const DEFAULT_TIMEOUT_MS = 120_000;
-/** Retries after a network error or a 408, 429, 500, 502, 503 or 504 response. */
+/** Retries after a network error or a 408, 500, 502, 503 or 504 response. */
 export const MAX_RETRIES = 3;
 /** Delay before the first retry, in milliseconds. */
 export const DEFAULT_RETRY_DELAY_MS = 1_000;
@@ -34,7 +34,7 @@ export const RETRY_BACKOFF_FACTOR = 1.5;
 export const MAX_RETRY_DELAY_MS = 30_000;
 /** Tasks run at the same time by batch(). */
 export const DEFAULT_CONCURRENCY = 10;
-const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+const RETRYABLE_STATUSES = new Set([408, 500, 502, 503, 504]);
 
 function isRetryable(rawResponse: RawResponse): boolean {
   return RETRYABLE_STATUSES.has(rawResponse.status);
@@ -238,7 +238,7 @@ export class AsinClient {
   }
 
   /**
-   * Plan and remaining credits. Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month.
+   * Plan and remaining credits. Your plan, the credits left (monthly allowance and packs), how many products you track and the credits they use per month, the credits each alert email costs, the days of history you can read and, on the free plan, the API and MCP requests…
    *
    * `GET /account`
    */
@@ -336,7 +336,7 @@ export class AsinClient {
   }
 
   /**
-   * Change alerts and checks. Target price, drop alerts, check interval, or pause. Send only what changes.
+   * Change alerts and checks. Target price, drop alerts, check interval, or pause. Send only what changes. On the free plan, alerts (price drop, back in stock, target price) email for the first 5 products added among the active ones with an alert set; the others stay t…
    *
    * `PATCH /products/{id}`
    */
@@ -347,6 +347,18 @@ export class AsinClient {
     return this.#call("update_product", params, options) as Promise<
       JsonResponse<T>
     >;
+  }
+
+  /** Removes the product's target price: PATCH /products/{id} with `{"target_price": null}`. */
+  clearTargetPrice<T = any>(
+    id: string,
+    options?: RequestOptions | null,
+  ): Promise<JsonResponse<T>> {
+    return this.#call(
+      "update_product",
+      { id, target_price: null },
+      options,
+    ) as Promise<JsonResponse<T>>;
   }
 
   async #call(
@@ -536,6 +548,10 @@ function createApiError(rawResponse: RawResponse): AsinApiError {
     isJsonObject(nestedError) && typeof nestedError["message"] === "string"
       ? nestedError["message"]
       : undefined;
+  const errorCode =
+    isJsonObject(nestedError) && typeof nestedError["code"] === "string"
+      ? nestedError["code"]
+      : undefined;
   for (const key of ["error", "message", "error_message", "detail"]) {
     const value = objectBody?.[key];
     if (typeof value === "string" && value.length > 0) {
@@ -547,6 +563,7 @@ function createApiError(rawResponse: RawResponse): AsinApiError {
     rawResponse,
     ...(parsed.ok ? { responseBody: parsed.value } : {}),
     ...(errorMessage === undefined ? {} : { errorMessage }),
+    ...(errorCode === undefined ? {} : { errorCode }),
   });
 }
 

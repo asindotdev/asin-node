@@ -24,7 +24,7 @@ export interface AsinClientOptions {
   timeout?: number | null | undefined;
   /** Extra headers sent with every request. */
   headers?: Record<string, string> | null | undefined;
-  /** Retries after a network error or a 408/429/5xx response. Defaults to 3; `0` disables retries. */
+  /** Retries after a network error or a 408/5xx response. Defaults to 3; `0` disables retries. */
   maxRetries?: number | null | undefined;
   /** Delay before the first retry in milliseconds, growing 1.5× per retry. Defaults to 1000. */
   retryDelay?: number | null | undefined;

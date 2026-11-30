@@ -31,6 +31,8 @@ export class AsinTransportError extends AsinError {
 export class AsinApiError extends AsinError {
   readonly status: number;
   readonly errorMessage: string | undefined;
+  /** The API's `error.code` (`insufficient_credits`, `api_limit`, `product_not_found`…). */
+  readonly errorCode: string | undefined;
   readonly responseBody: unknown;
   readonly rawResponse: RawResponse;
 
@@ -38,6 +40,7 @@ export class AsinApiError extends AsinError {
     rawResponse: RawResponse;
     responseBody?: unknown;
     errorMessage?: string;
+    errorCode?: string;
   }) {
     super(
       args.errorMessage ??
@@ -45,6 +48,7 @@ export class AsinApiError extends AsinError {
     );
     this.status = args.rawResponse.status;
     this.errorMessage = args.errorMessage;
+    this.errorCode = args.errorCode;
     this.responseBody = args.responseBody;
     this.rawResponse = args.rawResponse;
   }

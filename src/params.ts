@@ -63,7 +63,7 @@ export interface GetAsinHistoryParams {
         | "in"
       >
     | undefined;
-  /** History period in days Default: `90`. */
+  /** History period in days. The free plan reads the last 30: history_days says which period was returned. Default: `90`. */
   days?: number | undefined;
 }
 
@@ -93,7 +93,7 @@ export interface GetOffersParams {
 export interface GetProductParams {
   /** product_id returned when the product was added */
   id: string;
-  /** History period in days Default: `90`. */
+  /** History period in days. The free plan reads the last 30: history_days says which period was returned. Default: `90`. */
   days?: number | undefined;
 }
 
@@ -171,8 +171,8 @@ export interface TrackProductParams {
         | "in"
       >
     | undefined;
-  /** Email the owner when the price goes at or below this amount. null removes it. */
-  target_price?: number | undefined;
+  /** Email the owner when the price goes at or below this amount (on the free plan, for the first 5 products with an alert). null removes it. */
+  target_price?: number | null | undefined;
   /** Minutes between two checks (1440 = daily). Checks faster than daily need a plan or a credit pack: every 60 minutes with a pack or Starter, 30 with Pro, 5 with Business. Default: `1440`. */
   interval_minutes?: number | undefined;
   /** Answer once the first check is done (up to 45 seconds) Default: `false`. */
@@ -183,11 +183,11 @@ export interface TrackProductParams {
 export interface UpdateProductParams {
   /** product_id returned when the product was added */
   id: string;
-  /** Email the owner when the price goes at or below this amount. null removes it. */
-  target_price?: number | undefined;
+  /** Email the owner when the price goes at or below this amount (on the free plan, for the first 5 products with an alert). null removes it. */
+  target_price?: number | null | undefined;
   /** Minutes between two checks (1440 = daily). Checks faster than daily need a plan or a credit pack: every 60 minutes with a pack or Starter, 30 with Pro, 5 with Business. Default: `1440`. */
   interval_minutes?: number | undefined;
-  /** Email when the price drops or the product is back in stock */
+  /** Email when the price drops or the product is back in stock (on the free plan, for the first 5 products with an alert) */
   alert_on_drop?: boolean | undefined;
   /** Stop checking (and charging) for now; false resumes */
   paused?: boolean | undefined;

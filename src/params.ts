@@ -153,7 +153,7 @@ export interface SearchAmazonParams {
 
 /** Parameters for `trackProduct()` — `POST /products`. */
 export interface TrackProductParams {
-  /** ASIN (B09DFCB66S) or Amazon product link */
+  /** ASIN (B09DFCB66S) or Amazon product link. */
   product: string;
   /** Amazon store, e.g. com for amazon.com. A product link sets it on its own. Default: `"com"`. */
   marketplace?:
@@ -185,7 +185,7 @@ export interface UpdateProductParams {
   id: string;
   /** Email the owner when the price goes at or below this amount (on the free plan, for the first 5 products with an alert). null removes it. */
   target_price?: number | null | undefined;
-  /** Minutes between two checks (1440 = daily). Checks faster than daily need a plan or a credit pack: every 60 minutes with a pack or Starter, 30 with Pro, 5 with Business. Default: `1440`. */
+  /** Minutes between two checks (1440 = daily). Checks faster than daily need a plan or a credit pack: every 60 minutes with a pack or Starter, 30 with Pro, 5 with Business. */
   interval_minutes?: number | undefined;
   /** Email when the price drops or the product is back in stock (on the free plan, for the first 5 products with an alert) */
   alert_on_drop?: boolean | undefined;

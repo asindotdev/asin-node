@@ -189,6 +189,6 @@ export interface UpdateProductParams {
   interval_minutes?: number | undefined;
   /** Email when the price drops or the product is back in stock (on the free plan, for the first 5 products with an alert) */
   alert_on_drop?: boolean | undefined;
-  /** Stop checking (and charging) for now; false resumes */
+  /** Stop checking (and charging) for now; false resumes, unless our team paused it (paused_by_team) */
   paused?: boolean | undefined;
 }
